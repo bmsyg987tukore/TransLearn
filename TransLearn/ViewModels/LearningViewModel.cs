@@ -129,6 +129,13 @@ public partial class LearningViewModel : ObservableObject
         await RateWord(word, thumbsUp: false);
     }
 
+    [RelayCommand]
+    private async Task DeleteWordAsync(WordEntry word)
+    {
+        if (word == null) return;
+        await App.Database.DeleteWordAsync(word.Id);
+        Words.Remove(word);
+    }
     private async Task RateWord(WordEntry word, bool thumbsUp)
     {
         await App.Database.RateWordAsync(word.Id, thumbsUp);

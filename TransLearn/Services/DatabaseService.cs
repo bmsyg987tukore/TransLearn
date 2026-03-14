@@ -283,12 +283,51 @@ CREATE INDEX IF NOT EXISTS idx_word_freq
     {
         await using var conn = new SqliteConnection(_connStr);
         await conn.OpenAsync();
+        // learned_words.ExampleId가 이 번역을 참조하고 있으면
+        // FK 제약 위반이 발생하므로, 먼저 NULL로 초기화한다.
+        await using (var pre = conn.CreateCommand())
+        {
+            pre.CommandText = @"
+            UPDATE learned_words
+            SET ExampleId = NULL, ExampleTranslated = NULL
+            WHERE ExampleId = @id;";
+            pre.Parameters.AddWithValue("@id", id);
+            await pre.ExecuteNonQueryAsync();
+        }
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM translations WHERE Id = @id;";
         cmd.Parameters.AddWithValue("@id", id);
         await cmd.ExecuteNonQueryAsync();
     }
-
+    /// <summary>단어장에서 단어 1개를 삭제한다. translations는 그대로 유지.</summary>
+    public async Task DeleteWordAsync(long id)
+    {
+        await using var conn = new SqliteConnection(_connStr);
+        await conn.OpenAsync();
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM learned_words WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@id", id);
+        await cmd.ExecuteNonQueryAsync();
+    }
+    /// <summary>
+    /// 번역 기록 + 단어장 전체를 삭제하고 AUTOINCREMENT 시퀀스를 초기화한다.
+    /// 이 작업은 되돌릴 수 없다.
+    /// </summary>
+    public async Task ResetAllAsync()
+    {
+        await using var conn = new SqliteConnection(_connStr);
+        await conn.OpenAsync();
+        await using var cmd = conn.CreateCommand();
+        // FK 일시 비활성화 후 순서 무관하게 전체 삭제
+        cmd.CommandText = @"
+        PRAGMA foreign_keys = OFF;
+        DELETE FROM learned_words;
+        DELETE FROM translations;
+        DELETE FROM sqlite_sequence WHERE name IN ('learned_words','translations');
+        PRAGMA foreign_keys = ON;
+        VACUUM;";
+        await cmd.ExecuteNonQueryAsync();
+    }
     public async Task RunMaintenanceAsync()
     {
         await using var conn = new SqliteConnection(_connStr);

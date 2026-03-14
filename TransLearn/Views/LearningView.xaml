@@ -77,6 +77,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- 컬럼 헤더 -->
+                    <!-- [수정] 삭제 버튼용 컬럼(Width="36") 추가 -->
                     <Grid Background="{StaticResource BgSidebar}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="140"/>
@@ -86,6 +87,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="36"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="단어" FontWeight="Bold"
                                    Foreground="{StaticResource TextSecond}" FontSize="11" Padding="14,8"/>
@@ -100,6 +102,10 @@
                         <TextBlock Grid.Column="5" Text="예문 (한국어)" FontWeight="Bold"
                                    Foreground="{StaticResource TextSecond}" FontSize="11" Padding="4,8"/>
                         <TextBlock Grid.Column="6" Text="👍 / 👎" FontWeight="Bold"
+                                   Foreground="{StaticResource TextSecond}" FontSize="11" Padding="4,8"
+                                   HorizontalAlignment="Center"/>
+                        <!-- [추가] 삭제 헤더 -->
+                        <TextBlock Grid.Column="7" Text="삭제" FontWeight="Bold"
                                    Foreground="{StaticResource TextSecond}" FontSize="11" Padding="4,8"
                                    HorizontalAlignment="Center"/>
                     </Grid>
@@ -122,6 +128,7 @@
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
                             <DataTemplate DataType="{x:Type models:WordEntry}">
+                                <!-- [수정] 삭제 버튼용 컬럼(Width="36") 추가 -->
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="140"/>
@@ -131,6 +138,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="36"/>
                                     </Grid.ColumnDefinitions>
 
                                     <!-- 단어 -->
@@ -210,13 +218,14 @@
                                                FontSize="11" Padding="4,8"
                                                TextWrapping="Wrap" VerticalAlignment="Center"/>
 
-                                    <!-- 👍👎 버튼 -->
+                                    <!-- 👍👎 버튼 [수정] Foreground="#FFD700" 추가 -->
                                     <StackPanel Grid.Column="6" Orientation="Horizontal"
                                                 VerticalAlignment="Center" HorizontalAlignment="Center">
                                         <Button Content="👍"
                                                 FontSize="16"
                                                 Background="Transparent"
                                                 BorderThickness="0"
+                                                Foreground="#FFD700"
                                                 Padding="6,2"
                                                 Cursor="Hand"
                                                 ToolTip="잘 알고 있어요"
@@ -227,6 +236,7 @@
                                                 FontSize="16"
                                                 Background="Transparent"
                                                 BorderThickness="0"
+                                                Foreground="#FFD700"
                                                 Padding="6,2"
                                                 Cursor="Hand"
                                                 ToolTip="어려워요 (퀴즈에 자주 출제됩니다)"
@@ -234,6 +244,21 @@
                                                           RelativeSource={RelativeSource AncestorType=Page}}"
                                                 CommandParameter="{Binding}"/>
                                     </StackPanel>
+
+                                    <!-- [추가] 단어 삭제 버튼 -->
+                                    <Button Grid.Column="7"
+                                            Content="🗑"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Foreground="#EF5350"
+                                            FontSize="14"
+                                            Cursor="Hand"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Center"
+                                            ToolTip="이 단어 삭제"
+                                            Command="{Binding DataContext.DeleteWordCommand,
+                                                      RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding}"/>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -243,136 +268,146 @@
         </Grid>
 
         <!-- ══════════ 퀴즈 탭 ══════════ -->
+        <!-- [수정] ScrollViewer로 전체를 감싸 퀴즈 내용이 길어져도 스크롤 가능하게 변경 -->
         <Grid Grid.Row="2" x:Name="QuizPanel" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <Grid>
 
-            <!-- 퀴즈 완료 -->
-            <Border Style="{StaticResource CardBorder}"
-                    Visibility="{Binding QuizFinished, Converter={StaticResource BoolVis}}"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Padding="40,30">
-                <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="🏆 퀴즈 완료!" FontSize="28" FontWeight="Bold"
-                               Foreground="{StaticResource TextPrimary}"
-                               HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                    <TextBlock HorizontalAlignment="Center" FontSize="18">
-                        <Run Text="{Binding QuizScore}" Foreground="{StaticResource AccentGreen}" FontWeight="Bold"/>
-                        <Run Text=" / " Foreground="{StaticResource TextSecond}"/>
-                        <Run Text="{Binding QuizTotal}" Foreground="{StaticResource TextPrimary}"/>
-                        <Run Text=" 정답" Foreground="{StaticResource TextSecond}"/>
-                    </TextBlock>
-                    <TextBlock Text="단어장의 평가가 업데이트되었습니다."
-                               Foreground="{StaticResource TextSecond}" FontSize="12"
-                               HorizontalAlignment="Center" Margin="0,8,0,16"/>
-                    <Button Content="🔄 다시 풀기"
-                            Style="{StaticResource PrimaryButton}"
-                            Command="{Binding GenerateQuizCommand}"
-                            HorizontalAlignment="Center"/>
-                </StackPanel>
-            </Border>
-
-            <!-- 퀴즈 카드 -->
-            <Border Style="{StaticResource CardBorder}"
-                    Visibility="{Binding QuizFinished, Converter={StaticResource BoolVisInv}}"
-                    MaxWidth="620" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Padding="30">
-                <StackPanel>
-
-                    <!-- 진행률 + 점수 -->
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Foreground="{StaticResource TextSecond}" FontSize="12">
-                                <Run Text="{Binding CurrentQuizIndex}"/>
-                                <Run Text=" / "/>
-                                <Run Text="{Binding QuizTotal}"/>
+                    <!-- 퀴즈 완료 -->
+                    <Border Style="{StaticResource CardBorder}"
+                            Visibility="{Binding QuizFinished, Converter={StaticResource BoolVis}}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Padding="40,30">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="🏆 퀴즈 완료!" FontSize="28" FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimary}"
+                                       HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                            <TextBlock HorizontalAlignment="Center" FontSize="18">
+                                <Run Text="{Binding QuizScore}" Foreground="{StaticResource AccentGreen}" FontWeight="Bold"/>
+                                <Run Text=" / " Foreground="{StaticResource TextSecond}"/>
+                                <Run Text="{Binding QuizTotal}" Foreground="{StaticResource TextPrimary}"/>
+                                <Run Text=" 정답" Foreground="{StaticResource TextSecond}"/>
                             </TextBlock>
-                            <!-- 진행 바 -->
-                            <Border Background="{StaticResource BgInput}" CornerRadius="4"
-                                    Width="160" Height="6" Margin="12,0,0,0" VerticalAlignment="Center">
-                                <Border Background="{StaticResource AccentGreen}" CornerRadius="4"
-                                        HorizontalAlignment="Left" Height="6">
-                                    <Border.Width>
-                                        <MultiBinding>
-                                            <MultiBinding.Converter>
-                                                <conv:ProgressWidthConverter/>
-                                            </MultiBinding.Converter>
-                                            <Binding Path="CurrentQuizIndex"/>
-                                            <Binding Path="QuizTotal"/>
-                                        </MultiBinding>
-                                    </Border.Width>
-                                </Border>
-                            </Border>
+                            <TextBlock Text="단어장의 평가가 업데이트되었습니다."
+                                       Foreground="{StaticResource TextSecond}" FontSize="12"
+                                       HorizontalAlignment="Center" Margin="0,8,0,16"/>
+                            <Button Content="🔄 다시 풀기"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding GenerateQuizCommand}"
+                                    HorizontalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Grid.Column="1"
-                                   Foreground="{StaticResource AccentGreen}" FontWeight="Bold">
-                            <Run Text="점수: "/><Run Text="{Binding QuizScore}"/>
-                        </TextBlock>
-                    </Grid>
-
-                    <!-- 문제 -->
-                    <TextBlock Text="{Binding CurrentQuiz.Question}"
-                               Foreground="{StaticResource TextPrimary}"
-                               FontSize="15" FontWeight="SemiBold"
-                               Margin="0,0,0,12"/>
-
-                    <!-- 예문 -->
-                    <Border Background="{StaticResource BgInput}" CornerRadius="8"
-                            Padding="16,12" Margin="0,0,0,20">
-                        <TextBlock Text="{Binding CurrentQuiz.Sentence}"
-                                   Foreground="{StaticResource TextAccent}"
-                                   FontSize="14" TextWrapping="Wrap"/>
                     </Border>
 
-                    <!-- 보기 버튼 -->
-                    <ItemsControl ItemsSource="{Binding CurrentQuiz.Choices}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Content="{Binding}"
-                                        Style="{StaticResource PrimaryButton}"
-                                        HorizontalAlignment="Stretch"
-                                        Margin="0,4"
-                                        Command="{Binding DataContext.AnswerQuizCommand,
-                                                  RelativeSource={RelativeSource AncestorType=Page}}"
-                                        CommandParameter="{Binding}"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!-- 수동 평가 버튼 (현재 퀴즈 항목) -->
-                    <Border Margin="0,16,0,0" Padding="12,8"
-                            Background="{StaticResource BgInput}" CornerRadius="8">
+                    <!-- 퀴즈 카드 -->
+                    <!-- [수정] VerticalAlignment="Center" → "Top", Margin 추가 (스크롤 여백 확보) -->
+                    <Border Style="{StaticResource CardBorder}"
+                            Visibility="{Binding QuizFinished, Converter={StaticResource BoolVisInv}}"
+                            MaxWidth="620" HorizontalAlignment="Center" VerticalAlignment="Top"
+                            Margin="0,20,0,20"
+                            Padding="30">
                         <StackPanel>
-                            <TextBlock Text="이 단어에 대한 중요도를 평가해 주세요:"
-                                       Foreground="{StaticResource TextSecond}"
-                                       FontSize="11" Margin="0,0,0,8"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button FontSize="22" Background="Transparent" BorderThickness="0"
-                                        Padding="12,4" Cursor="Hand"
-                                        ToolTip="중요해요 👍 — 퀴즈 출제 빈도를 높입니다"
-                                        Foreground="#FFD700"
-                                        Command="{Binding RateQuizItemCommand}"
-                                        CommandParameter="{Binding CurrentQuiz}">👍</Button>
-                                <TextBlock Text="중요해요" VerticalAlignment="Center"
-                                           Foreground="{StaticResource TextSecond}"
-                                           FontSize="12" Margin="0,0,20,0"/>
-                                <Button FontSize="22" Background="Transparent" BorderThickness="0"
-                                        Padding="12,4" Cursor="Hand"
-                                        ToolTip="별로에요 👎 — 퀴즈에 덜 출제됩니다"
-                                        Foreground="#FFD700"
-                                        Command="{Binding DislikeQuizItemCommand}"
-                                        CommandParameter="{Binding CurrentQuiz}">👎</Button>
-                                <TextBlock Text="별로에요" VerticalAlignment="Center"
-                                           Foreground="{StaticResource TextSecond}"
-                                           FontSize="12"/>
-                            </StackPanel>
+
+                            <!-- 진행률 + 점수 -->
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Foreground="{StaticResource TextSecond}" FontSize="12">
+                                        <Run Text="{Binding CurrentQuizIndex}"/>
+                                        <Run Text=" / "/>
+                                        <Run Text="{Binding QuizTotal}"/>
+                                    </TextBlock>
+                                    <!-- 진행 바 -->
+                                    <Border Background="{StaticResource BgInput}" CornerRadius="4"
+                                            Width="160" Height="6" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <Border Background="{StaticResource AccentGreen}" CornerRadius="4"
+                                                HorizontalAlignment="Left" Height="6">
+                                            <Border.Width>
+                                                <MultiBinding>
+                                                    <MultiBinding.Converter>
+                                                        <conv:ProgressWidthConverter/>
+                                                    </MultiBinding.Converter>
+                                                    <Binding Path="CurrentQuizIndex"/>
+                                                    <Binding Path="QuizTotal"/>
+                                                </MultiBinding>
+                                            </Border.Width>
+                                        </Border>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1"
+                                           Foreground="{StaticResource AccentGreen}" FontWeight="Bold">
+                                    <Run Text="점수: "/><Run Text="{Binding QuizScore}"/>
+                                </TextBlock>
+                            </Grid>
+
+                            <!-- 문제 -->
+                            <TextBlock Text="{Binding CurrentQuiz.Question}"
+                                       Foreground="{StaticResource TextPrimary}"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       Margin="0,0,0,12"/>
+
+                            <!-- 예문 -->
+                            <Border Background="{StaticResource BgInput}" CornerRadius="8"
+                                    Padding="16,12" Margin="0,0,0,20">
+                                <TextBlock Text="{Binding CurrentQuiz.Sentence}"
+                                           Foreground="{StaticResource TextAccent}"
+                                           FontSize="14" TextWrapping="Wrap"/>
+                            </Border>
+
+                            <!-- 보기 버튼 -->
+                            <ItemsControl ItemsSource="{Binding CurrentQuiz.Choices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding}"
+                                                Style="{StaticResource PrimaryButton}"
+                                                HorizontalAlignment="Stretch"
+                                                Margin="0,4"
+                                                Command="{Binding DataContext.AnswerQuizCommand,
+                                                          RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- 수동 평가 버튼 (현재 퀴즈 항목) -->
+                            <Border Margin="0,16,0,0" Padding="12,8"
+                                    Background="{StaticResource BgInput}" CornerRadius="8">
+                                <StackPanel>
+                                    <TextBlock Text="이 단어에 대한 중요도를 평가해 주세요:"
+                                               Foreground="{StaticResource TextSecond}"
+                                               FontSize="11" Margin="0,0,0,8"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button FontSize="22" Background="Transparent" BorderThickness="0"
+                                                Padding="12,4" Cursor="Hand"
+                                                ToolTip="중요해요 👍 — 퀴즈 출제 빈도를 높입니다"
+                                                Foreground="#FFD700"
+                                                Command="{Binding RateQuizItemCommand}"
+                                                CommandParameter="{Binding CurrentQuiz}">👍</Button>
+                                        <TextBlock Text="중요해요" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource TextSecond}"
+                                                   FontSize="12" Margin="0,0,20,0"/>
+                                        <Button FontSize="22" Background="Transparent" BorderThickness="0"
+                                                Padding="12,4" Cursor="Hand"
+                                                ToolTip="별로에요 👎 — 퀴즈에 덜 출제됩니다"
+                                                Foreground="#FFD700"
+                                                Command="{Binding DislikeQuizItemCommand}"
+                                                CommandParameter="{Binding CurrentQuiz}">👎</Button>
+                                        <TextBlock Text="별로에요" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource TextSecond}"
+                                                   FontSize="12"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
                     </Border>
 
-                </StackPanel>
-            </Border>
+                </Grid>
+            </ScrollViewer>
         </Grid>
+
     </Grid>
 </Page>

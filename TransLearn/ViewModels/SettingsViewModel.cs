@@ -156,6 +156,14 @@ public partial class SettingsViewModel : ObservableObject
         DeepLStatus = "✅ 설정이 저장되었습니다.";
     }
 
+    [ObservableProperty] private string _resetStatus = "";
+
+    [RelayCommand]
+    private async Task ResetDatabaseAsync()
+    {
+        await App.Database.ResetAllAsync();
+        ResetStatus = "🗑 모든 번역 기록과 단어장이 초기화되었습니다.";
+    }
     private void ApplyTranslationProvider()
     {
         var provider = SelectedProvider == "DeepL API"

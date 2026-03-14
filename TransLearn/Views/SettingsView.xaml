@@ -7,6 +7,7 @@
       2. DeepL API 키   — PasswordBox + DPAPI 저장
       3. STT 엔진 설정  — Windows 내장 STT / Azure STT 선택 + 저장
          └ Azure 키 섹션 — Azure STT 선택 시만 표시
+      4. 데이터 초기화  — 전체 DB 삭제 (독립 카드)
 -->
 <Page x:Class="TransLearn.Views.SettingsView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -249,6 +250,27 @@
                         </StackPanel>
                     </Border>
 
+                </StackPanel>
+            </Border>
+            <!-- STT 카드 끝 ↑ -->
+
+            <!-- ══════════════════════════════════════════════════════════ -->
+            <!-- 4. 데이터 초기화  (STT 카드와 독립된 별도 카드)            -->
+            <!-- ══════════════════════════════════════════════════════════ -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                <StackPanel Margin="20,16">
+                    <TextBlock Text="⚠️ 데이터 초기화" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8"/>
+                    <TextBlock Text="모든 번역 기록과 단어장을 영구적으로 삭제합니다. 되돌릴 수 없습니다."
+                               Foreground="{StaticResource TextSecond}" FontSize="11"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <Button Content="🗑 전체 DB 초기화"
+                            Style="{StaticResource StopButton}"
+                            Command="{Binding ResetDatabaseCommand}"
+                            HorizontalAlignment="Left"/>
+                    <TextBlock Text="{Binding ResetStatus}"
+                               Foreground="#EF5350" FontSize="12" Margin="0,8,0,0"
+                               Visibility="{Binding ResetStatus, Converter={StaticResource NotEmptyVis}}"/>
                 </StackPanel>
             </Border>
 
